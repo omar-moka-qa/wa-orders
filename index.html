@@ -94,6 +94,8 @@ textarea{resize:vertical}
 .badge.new{background:#fdf0d8;color:#9a6512}
 .badge.done{background:#e6f0e4;color:#3d6b45}
 .badge.cancel{background:#f6e3df;color:#98443a}
+.hdright{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+button.badge.sent{background:#e2eeef;color:#3c6a6d;border:0;cursor:pointer;font-family:inherit}
 .mini{border:1px solid var(--line);background:#fdfaf3;color:var(--ink);font-family:inherit;font-size:12px;border-radius:9px;padding:6px 10px;cursor:pointer}
 .mini.wa{background:#e9f3ea;border-color:#cfe3d1;color:#33603c}
 .mini.del{color:var(--danger)}
@@ -1828,7 +1830,9 @@ $('#copyBtn').addEventListener('click', function(){
 });
 $('#waBtn').addEventListener('click', function(){
   if(!currentOrder) return;
+  if(!waOk(currentOrder.customer.phone)){ toast('رقم العميل مش صحيح'); return; }
   window.open('https://wa.me/'+waPhone(currentOrder.customer.phone)+'?text='+encodeURIComponent(currentOrder.message),'_blank');
+  markSent(currentOrder);
 });
 
 /* ---------- orders view ---------- */
@@ -1843,6 +1847,12 @@ $('#orderFilters').addEventListener('click', function(e){
   state.filter = b.getAttribute('data-filter'); renderFilters(); renderOrders();
 });
 $('#searchOrders').addEventListener('input', function(e){ state.search = e.target.value.trim(); renderOrders(); });
+function markSent(o){
+  if(!o) return;
+  o.sent = Date.now();
+  store.set('wa_orders', state.orders);
+  renderOrders();
+}
 function statusBadge(s){
   if(s==='done') return '<span class="badge done">تم</span>';
   if(s==='cancel') return '<span class="badge cancel">ملغي</span>';
@@ -1884,7 +1894,9 @@ function renderOrders(){
     return '<div class="order">'
       + '<div class="hd"><div><div class="who">#'+o.seq+' · '+esc(o.customer.name)+'</div>'
       + '<div class="meta">'+esc(o.branch)+' · '+hhmm(o.ts)+(o.agent? ' · '+esc(o.agent):'')+' · '+esc(o.customer.phone)+'</div></div>'
-      + statusBadge(o.status)+'</div>'
+      + '<div class="hdright">'
+      + (o.sent? '<button class="badge sent" data-act="unsent" data-id="'+o.seq+'" title="دوس لو عايز تشيل العلامة">اتبعت للعميل</button>':'')
+      + statusBadge(o.status)+'</div></div>'
       + '<div class="lines">'+lines+'</div>'+adHtml+noteHtml
       + '<div class="foot"><div class="sum">'+money(o.total)+' جنيه</div><div class="acts">'+acts+'</div></div>'
       + '</div>';
@@ -1903,6 +1915,12 @@ $('#ordersList').addEventListener('click', function(e){
     if(!waOk(o.customer.phone)){ toast('رقم العميل مش صحيح'); return; }
     var txt = (act==='hello')? START_MSG : (o.message||buildMessage(o));
     window.open('https://wa.me/'+waPhone(o.customer.phone)+'?text='+encodeURIComponent(txt),'_blank');
+    markSent(o);
+  } else if(act==='unsent'){
+    delete o.sent;
+    store.set('wa_orders', state.orders);
+    renderOrders();
+    toast('اتشالت علامة الإرسال');
   } else if(act==='del'){
     state.orders = state.orders.filter(function(x){ return x.seq!==seq; });
     store.set('wa_orders', state.orders);
