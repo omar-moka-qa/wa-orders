@@ -112,6 +112,7 @@ textarea{resize:vertical}
 button.badge.sent{background:var(--sent-bg);color:var(--sent-fg);border:0;cursor:pointer;font-family:inherit}
 .mini{border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:12px;border-radius:9px;padding:6px 10px;cursor:pointer}
 .mini.wa{background:var(--wa-bg);border-color:var(--wa-line);color:var(--wa-fg)}
+.mini.wa:disabled{background:transparent;border:1px dashed var(--line);color:var(--muted);cursor:not-allowed;filter:grayscale(1)}
 .mini.del{color:var(--del)}
 .mini.primary{background:linear-gradient(135deg,var(--accent),var(--accent-dark));border-color:var(--accent);color:var(--on-accent);font-weight:700}
 .sheetwrap{position:fixed;inset:0;z-index:60;display:none;background:var(--overlay);align-items:flex-end;justify-content:center}
@@ -167,7 +168,7 @@ button.badge.sent{background:var(--sent-bg);color:var(--sent-fg);border:0;cursor
         <button class="mini primary" id="parseBtn">فك الرسالة</button>
         <button class="mini" id="clearPasteBtn">مسح</button>
         <button class="mini" id="startMsgBtn">رسالة البداية</button>
-        <button class="mini wa" id="waNowBtn" hidden>واتساب</button>
+        <button class="mini wa" id="waNowBtn" disabled aria-disabled="true">واتساب</button>
       </div>
     </div>
 
@@ -2636,7 +2637,10 @@ function fallbackCopy(txt){
 function syncWaNow(){
   var b = $('#waNowBtn'); if(!b) return;
   var p = ($('#cPhone').value || '').trim();
-  b.hidden = !waOk(p);
+  var ok = waOk(p);
+  b.disabled = !ok;
+  b.setAttribute('aria-disabled', ok ? 'false' : 'true');
+  b.title = ok ? 'افتح محادثة واتساب مع العميل' : 'اكتب رقم العميل الأول';
 }
 $('#cPhone').addEventListener('input', syncWaNow);
 $('#cPhone').addEventListener('change', syncWaNow);
