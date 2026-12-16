@@ -247,6 +247,7 @@ textarea{resize:vertical}
     <div class="btns">
       <button class="btn-wa" id="waBtn">فتح واتساب</button>
       <button class="btn-ghost" id="copyBtn">نسخ الرسالة</button>
+      <button class="btn-ghost full" id="sysBtn">نسخ للنظام</button>
       <button class="btn-primary full" id="closeSheet">تمام، أوردر جديد</button>
     </div>
   </div>
@@ -1738,6 +1739,25 @@ function buildMessage(order){
   L.push('هنأكدلك الأوردر في أقرب وقت.');
   return L.join('\n');
 }
+/* the company's main system asks for these in this order, one value per line.
+   Empty fields are left out, never a blank line. The region code (تكويدة) is
+   not in here yet: it is not the branch or the area, and its format is pending. */
+function buildSystemCopy(order){
+  var c = (order && order.customer) || {};
+  var L = [];
+  [c.phone, c.name, c.bldg, c.floor, c.apt, c.notes, c.landmark].forEach(function(v){
+    var s = String(v==null? '' : v).trim();
+    if(s) L.push(s);
+  });
+  return L.join('\n');
+}
+$('#sysBtn').addEventListener('click', function(){
+  if(!currentOrder) return;
+  copyPlain(buildSystemCopy(currentOrder), function(ok){
+    toast(ok? 'اتنسخ بترتيب النظام' : 'مش عارف ينسخ، جرب تاني');
+  });
+});
+
 function waPhone(p){
   var d = String(p||'').replace(/[^\d]/g,'');
   if(!d) return '';
@@ -2389,7 +2409,7 @@ $$('.tabs button').forEach(function(b){
 });
 
 renderTop(); renderBranches(); renderCats(); renderMenu(); renderCart(); renderFilters(); renderOrders();
-window.__app = {state:state, parseMessage:parseMessage, renderSuggestion:renderSuggestion, addLine:addLine, renderCats:renderCats, renderMenu:renderMenu, renderCart:renderCart, renderTop:renderTop, renderBranches:renderBranches, renderOrders:renderOrders, renderSettings:renderSettings, toast:toast, startMsg:START_MSG};
+window.__app = {state:state, parseMessage:parseMessage, renderSuggestion:renderSuggestion, addLine:addLine, renderCats:renderCats, renderMenu:renderMenu, renderCart:renderCart, renderTop:renderTop, renderBranches:renderBranches, renderOrders:renderOrders, renderSettings:renderSettings, toast:toast, startMsg:START_MSG, sysCopy:buildSystemCopy};
 })();
 </script>
 </body>
