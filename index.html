@@ -171,6 +171,7 @@ textarea{resize:vertical}
         <div class="field"><label>الدور</label><input type="text" id="cFloor" placeholder="3" autocomplete="off"></div>
         <div class="field"><label>الشقة</label><input type="text" id="cApt" placeholder="7" autocomplete="off"></div>
       </div>
+      <div class="field"><label>المنطقة والكود (للنظام)</label><input type="text" id="cArea" placeholder="الحى العاشر nasr" autocomplete="off"></div>
       <div class="field"><label>علامة مميزة</label><input type="text" id="cLandmark" placeholder="أمام مسجد النور" autocomplete="off"></div>
       <div class="field"><label>ملاحظات (اختياري)</label><input type="text" id="cNotes" placeholder="مثال: من غير بصل" autocomplete="off"></div>
     </div>
@@ -1525,6 +1526,9 @@ var store = {
 };
 window.__store = store;
 
+/* district -> courier code. Empty until Omar sends the codes; once a district is
+   here, typing its name fills the code in the area field by itself. */
+var AREA_CODES = {};
 var MENU = JSON.parse(document.getElementById('menuData').textContent);
 var DEFAULT_BRANCHES = ['مدينة نصر','التجمع الخامس','مصر الجديدة','المطرية','النعام','ألماظة','حدائق القبة'];
 
@@ -1685,6 +1689,7 @@ $('#cartList').addEventListener('click', function(e){
 /* ---------- customer + address ---------- */
 function readAddr(){
   return {
+    area: $('#cArea').value.trim(),
     street: $('#cStreet').value.trim(),
     bldg: $('#cBldg').value.trim(),
     floor: $('#cFloor').value.trim(),
@@ -1694,6 +1699,7 @@ function readAddr(){
 }
 function writeAddr(a){
   a = a || {};
+  $('#cArea').value = a.area || '';
   $('#cStreet').value = a.street || '';
   $('#cBldg').value = a.bldg || '';
   $('#cFloor').value = a.floor || '';
@@ -1710,7 +1716,7 @@ function addrLine(c){
   return p.join(' - ');
 }
 function clearCustomer(){
-  ['#cName','#cPhone','#cStreet','#cBldg','#cFloor','#cApt','#cLandmark','#cNotes'].forEach(function(s){ $(s).value=''; });
+  ['#cName','#cPhone','#cArea','#cStreet','#cBldg','#cFloor','#cApt','#cLandmark','#cNotes'].forEach(function(s){ $(s).value=''; });
 }
 
 /* ---------- save ---------- */
@@ -1739,13 +1745,15 @@ function buildMessage(order){
   L.push('هنأكدلك الأوردر في أقرب وقت.');
   return L.join('\n');
 }
-/* the company's main system asks for these in this order, one value per line.
-   Empty fields are left out, never a blank line. The region code (تكويدة) is
-   not in here yet: it is not the branch or the area, and its format is pending. */
+/* the company's main system asks for these in this order, one value per line:
+   phone, customer, house no, floor, area+code, apartment, customer notes, address notes.
+   Empty fields are left out, never a blank line. The area line is the district
+   plus that district's courier code, e.g. «الحى العاشر nasr», typed by the agent
+   until the code table arrives. */
 function buildSystemCopy(order){
   var c = (order && order.customer) || {};
   var L = [];
-  [c.phone, c.name, c.bldg, c.floor, c.apt, c.notes, c.landmark].forEach(function(v){
+  [c.phone, c.name, c.bldg, c.floor, c.area, c.apt, c.notes, c.landmark].forEach(function(v){
     var s = String(v==null? '' : v).trim();
     if(s) L.push(s);
   });
@@ -1778,7 +1786,7 @@ $('#saveBtn').addEventListener('click', function(){
   var addr = readAddr();
   var order = {
     seq: nextSeq(), ts: Date.now(), branch: state.lastBranch, agent: state.agent || '',
-    customer: {name:name, phone:phone, street:addr.street, bldg:addr.bldg, floor:addr.floor, apt:addr.apt, landmark:addr.landmark, notes:$('#cNotes').value.trim()},
+    customer: {name:name, phone:phone, area:addr.area, street:addr.street, bldg:addr.bldg, floor:addr.floor, apt:addr.apt, landmark:addr.landmark, notes:$('#cNotes').value.trim()},
     items: items,
     total: items.reduce(function(s,i){ return s+i.price*i.qty; },0),
     status: 'new'
@@ -2378,6 +2386,14 @@ function fallbackCopy(txt){
     return ok;
   }catch(e){ return false; }
 }
+/* typing a known district fills its courier code */
+$('#cArea').addEventListener('change', function(){
+  var v = $('#cArea').value.trim();
+  if(!v || /[a-z]/i.test(v)) return;
+  var key = Object.keys(AREA_CODES).filter(function(k){ return normAr(k) === normAr(v); })[0];
+  if(key) $('#cArea').value = v + ' ' + AREA_CODES[key];
+});
+
 $('#startMsgBtn').addEventListener('click', function(){
   copyPlain(START_MSG, function(ok){
     if(ok){ toast('اتنسخت — الصقها في واتساب'); return; }
@@ -2409,7 +2425,7 @@ $$('.tabs button').forEach(function(b){
 });
 
 renderTop(); renderBranches(); renderCats(); renderMenu(); renderCart(); renderFilters(); renderOrders();
-window.__app = {state:state, parseMessage:parseMessage, renderSuggestion:renderSuggestion, addLine:addLine, renderCats:renderCats, renderMenu:renderMenu, renderCart:renderCart, renderTop:renderTop, renderBranches:renderBranches, renderOrders:renderOrders, renderSettings:renderSettings, toast:toast, startMsg:START_MSG, sysCopy:buildSystemCopy};
+window.__app = {state:state, parseMessage:parseMessage, renderSuggestion:renderSuggestion, addLine:addLine, renderCats:renderCats, renderMenu:renderMenu, renderCart:renderCart, renderTop:renderTop, renderBranches:renderBranches, renderOrders:renderOrders, renderSettings:renderSettings, toast:toast, startMsg:START_MSG, sysCopy:buildSystemCopy, areaCodes:AREA_CODES};
 })();
 </script>
 </body>
